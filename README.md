@@ -16,6 +16,7 @@ Se conecta a MariaDB o MySQL y entrega al frontend los usuarios, productos, cate
 ## Funcionalidades
 
 - Registro, login y renovación del token con rotación del refresh.
+- Catálogo de ejemplo (8 categorías y 16 productos) la primera vez que arranca.
 - CRUD de productos y categorías. Un código de producto o un nombre de categoría repetido responde `409 Conflict`.
 - Validación del RUN (dígito verificador) en el servidor.
 - Compras con pago simulado y boletas. El total y los beneficios se calculan en el servidor.
@@ -96,6 +97,8 @@ La primera vez se crean las tablas y las tres cuentas demo:
 | cliente@gmail.com | CLIENTE | La de `DEMO_CLIENTE_PASSWORD` |
 
 Si las cuentas ya existen, conservan sus contraseñas: cambiar estas variables no las restablece.
+
+Si la tienda no tiene productos, también se carga un **catálogo de ejemplo**: 8 categorías y 16 productos, con stock, stock crítico y descuentos. Sus imágenes están en el frontend (`public/images/productos`). Solo ocurre cuando no hay ningún producto, así que no duplica ni modifica datos existentes. Para que la tienda parta vacía, usa `DEMO_CATALOGO=false` en el `.env`.
 
 ### 4. Usar la API
 
