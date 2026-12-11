@@ -3,6 +3,7 @@ package cl.duoc.pasteleria.exception;
 import cl.duoc.pasteleria.dto.ErrorResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -33,6 +34,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictoException.class)
     public ResponseEntity<ErrorResponse> conflicto(ConflictoException e) {
         return responder(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    // Respaldo: si la base rechaza un dato único repetido, responde 409 y no 500.
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> datoDuplicado(DataIntegrityViolationException e) {
+        return responder(HttpStatus.CONFLICT, "El dato ya existe o entra en conflicto con otro registro.");
     }
 
     @ExceptionHandler({ReglaNegocioException.class, IllegalArgumentException.class})

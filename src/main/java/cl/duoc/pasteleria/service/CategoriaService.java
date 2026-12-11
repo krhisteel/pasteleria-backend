@@ -1,6 +1,8 @@
 package cl.duoc.pasteleria.service;
 
 import cl.duoc.pasteleria.entity.Categoria;
+import cl.duoc.pasteleria.exception.ConflictoException;
+import cl.duoc.pasteleria.exception.RecursoNoEncontradoException;
 import cl.duoc.pasteleria.exception.ReglaNegocioException;
 import cl.duoc.pasteleria.repository.CategoriaRepository;
 import cl.duoc.pasteleria.repository.ProductoRepository;
@@ -26,7 +28,7 @@ public class CategoriaService {
     public Categoria buscarPorId(Long id) {
         return categoriaRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new RecursoNoEncontradoException(
                                 "No existe una categoría con ID: " + id
                         )
                 );
@@ -38,7 +40,7 @@ public class CategoriaService {
         String nombre = validarNombre(categoria.getNombre());
 
         if (categoriaRepository.existsByNombreIgnoreCase(nombre)) {
-            throw new IllegalArgumentException(
+            throw new ConflictoException(
                     "Ya existe una categoría con ese nombre"
             );
         }
@@ -58,7 +60,7 @@ public class CategoriaService {
         categoriaRepository.findByNombreIgnoreCase(nombre)
                 .ifPresent(existente -> {
                     if (!existente.getId().equals(id)) {
-                        throw new IllegalArgumentException(
+                        throw new ConflictoException(
                                 "Ya existe una categoría con ese nombre"
                         );
                     }

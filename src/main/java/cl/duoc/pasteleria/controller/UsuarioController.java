@@ -27,26 +27,28 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
 
     @GetMapping
-    @Operation(summary = "Lista todos los usuarios")
+    @Operation(summary = "Lista todos los usuarios", description = "Incluye los beneficios calculados de cada uno.")
     public List<UsuarioResponse> listar() {
         return usuarioService.listar();
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Obtiene un usuario por id")
+    @Operation(summary = "Obtiene un usuario por id", description = "Responde 404 si no existe.")
     public UsuarioResponse obtener(@PathVariable Long id) {
         return usuarioService.obtener(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Crea un usuario con cualquier rol")
+    @Operation(summary = "Crea un usuario con cualquier rol",
+            description = "ADMIN, VENDEDOR o CLIENTE. Valida el RUN si se envía y responde 409 si el correo o el RUN ya existen.")
     public UsuarioResponse crear(@Valid @RequestBody UsuarioRequest req) {
         return usuarioService.crear(req);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Actualiza un usuario")
+    @Operation(summary = "Actualiza un usuario",
+            description = "La contraseña es opcional (vacía = no cambia). No permite cambiar el correo ni el rol de las cuentas demo, ni el propio rol.")
     public UsuarioResponse actualizar(@PathVariable Long id,
                                       @Valid @RequestBody UsuarioRequest req,
                                       Authentication auth) {
@@ -55,7 +57,8 @@ public class UsuarioController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Elimina un usuario")
+    @Operation(summary = "Elimina un usuario",
+            description = "No permite eliminar las cuentas demo ni la cuenta con la que se inició sesión.")
     public void eliminar(@PathVariable Long id, Authentication auth) {
         usuarioService.eliminar(id, auth.getName());
     }

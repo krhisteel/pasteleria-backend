@@ -3,6 +3,8 @@ package cl.duoc.pasteleria.service;
 
 import cl.duoc.pasteleria.entity.Categoria;
 import cl.duoc.pasteleria.entity.Producto;
+import cl.duoc.pasteleria.exception.ConflictoException;
+import cl.duoc.pasteleria.exception.RecursoNoEncontradoException;
 import cl.duoc.pasteleria.repository.CategoriaRepository;
 import cl.duoc.pasteleria.repository.ProductoRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +34,7 @@ public class ProductoService {
     @Transactional(readOnly = true)
     public Producto buscarPorId(Long id) {
         return productoRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new RecursoNoEncontradoException(
                         "No existe un producto con ID: " + id
                 ));
     }
@@ -63,8 +65,12 @@ public class ProductoService {
         producto.setCategoria(categoria);
         producto.setActivo(true);
 
-        if (producto.getCodigo() != null) {
-            producto.setCodigo(producto.getCodigo().trim());
+        producto.setCodigo(normalizarCodigo(producto.getCodigo()));
+
+        // Código repetido: 409 Conflict (antes la base de datos respondía 500).
+        if (producto.getCodigo() != null
+                && productoRepository.existsByCodigoIgnoreCase(producto.getCodigo())) {
+            throw new ConflictoException("Ya existe un producto con el código " + producto.getCodigo() + ".");
         }
 
         return productoRepository.save(producto);
@@ -86,11 +92,11 @@ public class ProductoService {
         producto.setPrecio(datos.getPrecio());
         producto.setStock(datos.getStock());
         producto.setStockCritico(datos.getStockCritico());
-        producto.setCodigo(
-                datos.getCodigo() != null
-                        ? datos.getCodigo().trim()
-                        : null
-        );
+        String codigo = normalizarCodigo(datos.getCodigo());
+        if (codigo != null && productoRepository.existsByCodigoIgnoreCaseAndIdNot(codigo, id)) {
+            throw new ConflictoException("Ya existe un producto con el código " + codigo + ".");
+        }
+        producto.setCodigo(codigo);
         producto.setDescuento(datos.getDescuento());
         producto.setImagenUrl(datos.getImagenUrl());
         producto.setCategoria(categoria);
@@ -112,6 +118,12 @@ public class ProductoService {
         producto.setActivo(false);
 
         productoRepository.save(producto);
+    }
+
+    // "  tc001 " queda "TC001"; vacío queda null.
+    private String normalizarCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) return null;
+        return codigo.trim().toUpperCase();
     }
 
     private Categoria obtenerCategoria(Long id) {

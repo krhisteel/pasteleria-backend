@@ -27,20 +27,25 @@ public class AuthController {
 
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Registra un cliente nuevo")
+    @Operation(summary = "Registra un cliente nuevo",
+            description = "Crea siempre una cuenta CLIENTE. Valida el RUN (dígito verificador), el correo y la contraseña (4 a 10 caracteres). "
+                    + "Responde 409 si el correo o el RUN ya existen.")
     public UsuarioResponse registrar(@Valid @RequestBody RegistroRequest req) {
         return authService.registrar(req);
     }
 
     @PostMapping("/refresh")
-    @Operation(summary = "Renueva el token", description = "Recibe el refresh token y devuelve tokens nuevos.")
+    @Operation(summary = "Renueva el token",
+            description = "Recibe el refresh token y devuelve un access token y un refresh token NUEVOS. "
+                    + "El refresh usado queda inválido (rotación): si se vuelve a enviar, responde 401.")
     public AuthResponse refrescar(@Valid @RequestBody RefreshRequest req) {
         return authService.refrescar(req.refreshToken());
     }
 
     @GetMapping("/me")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "Perfil del usuario con sesión iniciada")
+    @Operation(summary = "Perfil del usuario con sesión iniciada",
+            description = "Devuelve los datos y beneficios del usuario dueño del token.")
     public UsuarioResponse perfil(Authentication auth) {
         return authService.perfil(auth.getName());
     }

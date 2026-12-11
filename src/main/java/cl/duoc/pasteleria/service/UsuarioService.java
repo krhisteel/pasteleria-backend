@@ -8,6 +8,7 @@ import cl.duoc.pasteleria.exception.ConflictoException;
 import cl.duoc.pasteleria.exception.RecursoNoEncontradoException;
 import cl.duoc.pasteleria.exception.ReglaNegocioException;
 import cl.duoc.pasteleria.repository.UsuarioRepository;
+import cl.duoc.pasteleria.util.RunValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,7 @@ public class UsuarioService {
         if (req.password() == null || req.password().isBlank()) {
             throw new ReglaNegocioException("La contraseña es obligatoria.");
         }
+        validarRun(req.run());
         String correo = normalizarCorreo(req.correo());
         validarUnicos(correo, normalizarRun(req.run()), null);
 
@@ -72,6 +74,7 @@ public class UsuarioService {
             throw new ReglaNegocioException("No puedes cambiar tu propio rol.");
         }
 
+        validarRun(req.run());
         validarUnicos(correoNuevo, normalizarRun(req.run()), id);
         copiarDatos(req, u);
 
@@ -103,6 +106,13 @@ public class UsuarioService {
     private Usuario buscar(Long id) {
         return usuarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado."));
+    }
+
+    // El RUN es opcional en el panel (las cuentas demo no tienen), pero si viene debe ser válido.
+    private void validarRun(String run) {
+        if (run != null && !run.isBlank() && !RunValidator.esValido(run)) {
+            throw new ReglaNegocioException("El RUN no es válido. Revisa el dígito verificador.");
+        }
     }
 
     // Correo y RUN no se repiten. Al editar se ignora al mismo usuario (idActual).

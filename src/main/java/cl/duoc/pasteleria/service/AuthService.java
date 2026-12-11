@@ -5,6 +5,7 @@ import cl.duoc.pasteleria.entity.Usuario;
 import cl.duoc.pasteleria.exception.RecursoNoEncontradoException;
 import cl.duoc.pasteleria.repository.UsuarioRepository;
 import cl.duoc.pasteleria.security.JwtService;
+import cl.duoc.pasteleria.security.RefreshTokenStore;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
 
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -22,6 +24,7 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final UsuarioService usuarioService;
     private final JwtService jwtService;
+    private final RefreshTokenStore refreshTokenStore;
 
     // 1) Spring compara la contraseña con el hash BCrypt. 2) Si es correcta, genera los tokens.
     public AuthResponse login(LoginRequest req) {
@@ -45,7 +48,7 @@ public class AuthService {
                 r.direccion(), r.codigoPromocional(), "cliente"));
     }
 
-    // Renovación: recibe el refresh token y entrega tokens nuevos.
+    // Renovación con rotación: valida el refresh, lo invalida y entrega un access y un refresh nuevos.
     public AuthResponse refrescar(String refreshToken) {
         Claims claims;
         try {
@@ -55,6 +58,10 @@ public class AuthService {
         }
         if (!"refresh".equals(claims.get("tipo", String.class))) {
             throw new BadCredentialsException("Token no válido para renovar la sesión.");
+        }
+        // Un refresh solo sirve una vez: si ya se usó (o es desconocido), se rechaza.
+        if (!refreshTokenStore.consumir(claims.getId(), claims.getSubject())) {
+            throw new BadCredentialsException("Sesión expirada, vuelve a iniciar sesión.");
         }
         Usuario u = usuarioRepository.findByCorreoIgnoreCase(claims.getSubject())
                 .orElseThrow(() -> new BadCredentialsException("El usuario ya no existe."));
@@ -69,9 +76,12 @@ public class AuthService {
     }
 
     private AuthResponse crearRespuesta(Usuario u) {
+        String refresh = jwtService.generarRefreshToken(u);
+        Claims datosRefresh = jwtService.leerClaims(refresh);
+        refreshTokenStore.registrar(datosRefresh.getId(), u.getCorreo(), datosRefresh.getExpiration().toInstant());
         return new AuthResponse(
                 jwtService.generarToken(u),
-                jwtService.generarRefreshToken(u),
+                refresh,
                 "Bearer",
                 jwtService.getExpiracionMs(),
                 usuarioService.aRespuesta(u));
