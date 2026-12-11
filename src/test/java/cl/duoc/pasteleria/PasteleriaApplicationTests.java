@@ -1,7 +1,13 @@
 package cl.duoc.pasteleria;
 
+import cl.duoc.pasteleria.repository.CategoriaRepository;
+import cl.duoc.pasteleria.repository.ProductoRepository;
+import cl.duoc.pasteleria.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 // Arranca la aplicación completa con una base H2 en memoria (modo MySQL) y una clave JWT de prueba.
 // Así se comprueba que la configuración por variables de entorno funciona sin MariaDB.
@@ -18,8 +24,20 @@ import org.springframework.boot.test.context.SpringBootTest;
 })
 class PasteleriaApplicationTests {
 
+	@Autowired UsuarioRepository usuarioRepository;
+	@Autowired CategoriaRepository categoriaRepository;
+	@Autowired ProductoRepository productoRepository;
+
 	@Test
 	void contextLoads() {
+	}
+
+	// Con la base vacía, al arrancar se crean las 3 cuentas demo y el catálogo de ejemplo.
+	@Test
+	void alArrancarConLaBaseVaciaCargaCuentasDemoYCatalogo() {
+		assertEquals(3, usuarioRepository.count());
+		assertEquals(8, categoriaRepository.count());
+		assertEquals(16, productoRepository.count());
 	}
 
 }

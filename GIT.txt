@@ -1,0 +1,58 @@
+PASTELERÍA 1000 SABORES - REPOSITORIOS GIT
+DSY1104 Desarrollo Fullstack II - Duoc UC - Sección 003D
+Docente: Víctor Hugo Gómez Atabales
+
+INTEGRANTES (nombre con que aparecen en los commits)
+- Aileen Oyaneder      aoyan
+- Jael Reyes           jaelreyes
+- Benjamín Riquelme    benjriquelmep-ship-it / benjaminRiquelme
+Los repositorios de la Unidad 1 y del backend están en la cuenta krhisteel.
+
+REPOSITORIOS
+-----------------------------------------------------------------------------
+Unidad 1 - Sitio web en HTML5, CSS3 y JavaScript
+  Repositorio:    https://github.com/krhisteel/pasteleria-1000-sabores
+  Rama entregada: master
+  Sitio publicado: https://krhisteel.github.io/pasteleria-1000-sabores/
+
+Unidades 2 y 3 - Frontend en React (Vite, React Bootstrap y React Router)
+  Repositorio:    https://github.com/jaelreyes/pasteleria-react
+  Rama entregada: main
+  Documentación:  https://github.com/jaelreyes/pasteleria-react/tree/main/docs
+
+Unidad 3 - Backend API REST (Java 17, Spring Boot, JWT, MariaDB/MySQL)
+  Repositorio:    https://github.com/krhisteel/pasteleria-backend
+  Rama entregada: main
+  Swagger (local): http://localhost:8080/swagger-ui.html
+
+CÓMO CLONAR
+-----------------------------------------------------------------------------
+git clone https://github.com/krhisteel/pasteleria-1000-sabores.git
+git clone https://github.com/jaelreyes/pasteleria-react.git
+git clone https://github.com/krhisteel/pasteleria-backend.git
+
+Los pasos para levantar cada proyecto están en el README.md de cada repositorio.
+Orden recomendado: 1) backend (crea la base, copia .env.example como .env
+y ejecuta .\mvnw.cmd spring-boot:run), 2) frontend (npm install y npm run dev).
+
+FORMA DE TRABAJO
+-----------------------------------------------------------------------------
+- Cada funcionalidad se desarrolló en una rama propia (feature/..., fix/...,
+  integracion/...) y se unió a la rama principal mediante pull requests
+  revisados por otro integrante.
+- Ramas del frontend: feature/auth, feature/auth-compras, feature/compra-usuarios,
+  feature/administracion, integracion/catalogo-http, fix/pruebas-y-lint-ep3.
+- Ramas del backend: feature/auth, feature/auth-compras, feature/productos,
+  feature/docker, feature/administracion, integracion/crud-admin-catalogo,
+  fix/errores-y-simplificacion, fix/retroalimentacion-ep3, feature/catalogo-inicial.
+- Correcciones de la retroalimentación EP3:
+    Frontend: pull request #5 (fix/pruebas-y-lint-ep3).
+    Backend:  pull request #6 (fix/retroalimentacion-ep3) y
+              feature/catalogo-inicial (catálogo de ejemplo).
+
+SEGURIDAD
+-----------------------------------------------------------------------------
+- Ningún repositorio contiene contraseñas ni claves. El backend lee la
+  configuración (base de datos y JWT_SECRET) desde variables de entorno o
+  desde un archivo .env local, que está en .gitignore. El archivo
+  .env.example muestra las variables sin valores reales.
