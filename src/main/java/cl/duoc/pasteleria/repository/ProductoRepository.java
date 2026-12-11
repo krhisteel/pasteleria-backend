@@ -17,4 +17,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     List<Producto> findByNombreContainingIgnoreCase(String nombre);
 
     boolean existsByCategoriaId(Long categoriaId);
+
+    // Para responder 409 si el código ya lo usa otro producto.
+    boolean existsByCodigoIgnoreCase(String codigo);
+
+    boolean existsByCodigoIgnoreCaseAndIdNot(String codigo, Long id);
 }

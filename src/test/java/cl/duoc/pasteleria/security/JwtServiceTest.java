@@ -39,4 +39,18 @@ class JwtServiceTest {
         JwtService vencido = new JwtService(SECRETO, -1000, -1000);
         assertFalse(jwtService.esAccessTokenValido(vencido.generarToken(admin())));
     }
+
+    @Test
+    void claveCortaONoDefinidaImpideArrancar() {
+        // "corta" en Base64 son menos de 32 bytes.
+        assertThrows(IllegalStateException.class, () -> new JwtService("Y29ydGE=", 1000, 1000));
+        assertThrows(IllegalStateException.class, () -> new JwtService("", 1000, 1000));
+    }
+
+    @Test
+    void cadaTokenTieneUnIdentificadorUnico() {
+        String uno = jwtService.generarRefreshToken(admin());
+        String dos = jwtService.generarRefreshToken(admin());
+        assertNotEquals(jwtService.leerClaims(uno).getId(), jwtService.leerClaims(dos).getId());
+    }
 }

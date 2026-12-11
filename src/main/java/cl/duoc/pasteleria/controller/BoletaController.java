@@ -34,21 +34,24 @@ public class BoletaController {
     }
 
     @GetMapping("/mis-boletas")
-    @Operation(summary = "Boletas del usuario con sesión")
+    @Operation(summary = "Boletas del usuario con sesión",
+            description = "Historial de compras del usuario dueño del token (Mis pedidos).")
     public List<BoletaResponse> misBoletas(Authentication auth) {
         return boletaService.misBoletas(auth.getName());
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR')")
-    @Operation(summary = "Lista todas las boletas (ADMIN y VENDEDOR)")
+    @Operation(summary = "Lista todas las boletas (ADMIN y VENDEDOR)",
+            description = "Todas las órdenes de la tienda para el panel de administración.")
     public List<BoletaResponse> listar() {
         return boletaService.listar();
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR')")
-    @Operation(summary = "Obtiene una boleta con su detalle (ADMIN y VENDEDOR)")
+    @Operation(summary = "Obtiene una boleta con su detalle (ADMIN y VENDEDOR)",
+            description = "Incluye cliente, dirección de despacho, productos, descuentos y total calculado en el servidor.")
     public BoletaResponse obtener(@PathVariable Long id) {
         return boletaService.obtener(id);
     }

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.UUID;
 
 // Genera y verifica los tokens JWT (firmados con HMAC-SHA).
 @Service
@@ -20,13 +21,30 @@ public class JwtService {
     private final long expiracionMs;
     private final long refreshExpiracionMs;
 
-    // Lee la clave secreta y los tiempos de expiración desde application.properties.
+    // Lee la clave secreta (variable JWT_SECRET) y los tiempos de expiración.
+    // Si la clave falta o es débil, la aplicación no arranca.
     public JwtService(@Value("${jwt.secret}") String secreto,
                       @Value("${jwt.expiration-ms}") long expiracionMs,
                       @Value("${jwt.refresh-expiration-ms}") long refreshExpiracionMs) {
-        this.clave = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secreto));
+        this.clave = crearClave(secreto);
         this.expiracionMs = expiracionMs;
         this.refreshExpiracionMs = refreshExpiracionMs;
+    }
+
+    private static SecretKey crearClave(String secreto) {
+        if (secreto == null || secreto.isBlank()) {
+            throw new IllegalStateException("Defina JWT_SECRET con una clave Base64 de al menos 32 bytes.");
+        }
+        byte[] bytes;
+        try {
+            bytes = Decoders.BASE64.decode(secreto.trim());
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("JWT_SECRET debe estar en Base64 (por ejemplo: openssl rand -base64 32).");
+        }
+        if (bytes.length < 32) {
+            throw new IllegalStateException("JWT_SECRET debe tener al menos 32 bytes; genere una con: openssl rand -base64 32");
+        }
+        return Keys.hmacShaKeyFor(bytes);
     }
 
     // Token corto (1 hora) para llamar a la API.
@@ -42,6 +60,8 @@ public class JwtService {
     private String construir(Usuario usuario, String tipo, long duracionMs) {
         Date ahora = new Date();
         return Jwts.builder()
+                // jti: identificador único; permite rotar e invalidar cada refresh token.
+                .id(UUID.randomUUID().toString())
                 .subject(usuario.getCorreo())
                 .claim("rol", usuario.getRol().name())
                 .claim("tipo", tipo)
@@ -67,5 +87,9 @@ public class JwtService {
 
     public long getExpiracionMs() {
         return expiracionMs;
+    }
+
+    public long getRefreshExpiracionMs() {
+        return refreshExpiracionMs;
     }
 }

@@ -1,158 +1,154 @@
 # Pastelería 1000 Sabores — Backend
 
-API de nuestra tienda de pastelería, desarrollada para Desarrollo Fullstack II de DUOC.
+API REST de la tienda Pastelería 1000 Sabores, desarrollada para Desarrollo Fullstack II (DUOC UC).
 
-Se conecta con MariaDB y entrega los datos que utiliza el frontend: usuarios, productos, categorías, compras y boletas.
+Se conecta a MariaDB o MySQL y entrega al frontend los usuarios, productos, categorías, compras y boletas.
 
 ## Tecnologías
 
 - Java 17 y Spring Boot 3.5.7.
-- Spring Data JPA.
-- Spring Security y JWT.
-- MariaDB, con MySQL Connector/J.
-- Swagger para consultar y probar la API.
-- Maven Wrapper.
+- Spring Data JPA con MariaDB o MySQL (MySQL Connector/J).
+- Spring Security con JWT (access token y refresh token) y contraseñas con BCrypt.
+- Swagger (springdoc-openapi) para consultar y probar la API.
+- JUnit 5 y Mockito para las pruebas, con H2 en memoria solo durante las pruebas.
+- Maven Wrapper: no hace falta instalar Maven.
 
 ## Funcionalidades
 
-- Registro, login y renovación de JWT.
-- CRUD de productos y categorías.
-- Compras con pago simulado y generación de boletas.
-- Consulta de órdenes e historial de compras.
-- Acceso según el rol del usuario.
+- Registro, login y renovación del token con rotación del refresh.
+- CRUD de productos y categorías. Un código de producto o un nombre de categoría repetido responde `409 Conflict`.
+- Validación del RUN (dígito verificador) en el servidor.
+- Compras con pago simulado y boletas. El total y los beneficios se calculan en el servidor.
+- Cambio de estado de las boletas, con devolución de stock al cancelar.
+- Acceso según el rol del usuario:
 
-ADMIN tiene acceso a las funciones administrativas. VENDEDOR solo puede consultar productos y órdenes. CLIENTE puede comprar y revisar sus propias boletas.
+| Rol | Puede |
+| --- | --- |
+| ADMIN | Todo: productos, categorías, usuarios, boletas y compras |
+| VENDEDOR | Consultar productos y boletas, sin modificar nada |
+| CLIENTE | Comprar y revisar sus propias boletas |
 
 ## Requisitos
 
-Necesitas JDK 17 y una base MariaDB creada.
+- JDK 17 o superior. Compruébalo con `java -version`.
+- MariaDB o MySQL corriendo, por ejemplo con XAMPP.
 
-Para preparar el esquema por primera vez, utiliza una base vacía y un usuario con permisos para crear las tablas. En la ejecución normal, el usuario de la aplicación necesita permisos de lectura y escritura sobre esa base.
+## Cómo levantar el backend
 
-## Configuración
+### 1. Crear la base de datos
 
-Desde PowerShell, comprueba que Java y Maven utilicen JDK 17:
-
-```powershell
-java -version
-.\mvnw.cmd -version
-```
-
-Configura la conexión y los puertos en esa misma terminal:
-
-```powershell
-$env:DB_URL = 'jdbc:mysql://127.0.0.1:3306/pasteleria_ev3?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Santiago'
-$env:DB_USER = Read-Host 'Usuario de la base de datos'
-$claveDb = Read-Host 'Contraseña de la base de datos' -AsSecureString
-$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', $claveDb).Password
-
-$env:SERVER_PORT = '8080'
-$env:APP_CORS_ORIGINS = 'http://localhost:5173'
-$env:JPA_DDL_AUTO = 'validate'
-```
-
-Cambia el host, puerto y nombre de la base según tu instalación. La aplicación no crea la base de datos.
-
-La URL utiliza `jdbc:mysql://` porque el proyecto incluye MySQL Connector/J, también utilizado para conectarse a MariaDB. Los parámetros del ejemplo son para una conexión local; en un servidor remoto debes configurar TLS.
-
-### Clave JWT
-
-`JWT_SECRET` es obligatorio. Debe contener una clave privada en Base64 con al menos 32 bytes aleatorios.
-
-Puedes generar una para tu instalación sin mostrarla en pantalla:
-
-```powershell
-$bytesJwt = New-Object byte[] 64
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytesJwt)
-$rng.Dispose()
-$env:JWT_SECRET = [Convert]::ToBase64String($bytesJwt)
-```
-
-Guárdala fuera del repositorio y reutiliza la misma en los siguientes arranques para mantener la validez de las sesiones. No la incluyas en documentos ni capturas.
-
-### Cuentas de demostración
-
-Al iniciar, la aplicación crea estas cuentas si todavía no existen:
-
-| Correo | Rol |
-| --- | --- |
-| admin@duoc.cl | ADMIN |
-| vendedor@duoc.cl | VENDEDOR |
-| cliente@gmail.com | CLIENTE |
-
-Para crearlas, configura contraseñas privadas y distintas de 4 a 10 caracteres, que es el rango permitido por el formulario actual:
-
-```powershell
-foreach ($rol in @('ADMIN', 'VENDEDOR', 'CLIENTE')) {
-    $claveDemo = Read-Host "Contraseña demo $rol (4 a 10 caracteres)" -AsSecureString
-    [Environment]::SetEnvironmentVariable(
-        "DEMO_${rol}_PASSWORD",
-        [System.Net.NetworkCredential]::new('', $claveDemo).Password,
-        'Process'
-    )
-}
-```
-
-Si las cuentas ya existen, conservan sus contraseñas y roles. Cambiar estas variables no restablece sus contraseñas.
-
-## Preparar una base vacía
-
-Este paso se realiza una sola vez. Comprueba primero el destino desde tu cliente SQL:
+En phpMyAdmin o en la consola de MySQL:
 
 ```sql
-SELECT DATABASE(), CURRENT_USER(), @@hostname;
-SHOW TABLES;
+CREATE DATABASE pasteleria_db;
 ```
 
-Continúa únicamente si seleccionaste la base correcta y no tiene tablas.
+La aplicación no crea la base; solo crea las tablas la primera vez (paso 3).
 
-Compila e inicia el backend con creación inicial del esquema:
+### 2. Crear el archivo `.env`
+
+En la carpeta del proyecto, copia el ejemplo:
 
 ```powershell
-.\mvnw.cmd -DskipTests clean package
-$env:JPA_DDL_AUTO = 'create-only'
-java -jar target/pasteleria-0.0.1-SNAPSHOT.jar --spring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true
+copy .env.example .env
 ```
 
-Se crean las tablas de usuarios, categorías, productos, boletas y detalles, además de las cuentas demo faltantes.
+Abre `.env` y completa los valores:
 
-Cuando termine de iniciar, detén ese proceso con `Ctrl+C`. Los productos y categorías se pueden agregar después desde el panel administrativo.
+| Variable | Qué poner |
+| --- | --- |
+| `DB_URL` | Déjala igual si usas XAMPP en el puerto 3306 con la base `pasteleria_db` |
+| `DB_USER` / `DB_PASSWORD` | Tu usuario y contraseña de MySQL. En XAMPP suele ser `root` con contraseña vacía |
+| `JPA_DDL_AUTO` | `update` la primera vez (crea las tablas). Después puedes usar `validate` |
+| `JWT_SECRET` | Una clave aleatoria de al menos 32 bytes en Base64 (ver abajo) |
+| `DEMO_ADMIN_PASSWORD`, `DEMO_VENDEDOR_PASSWORD`, `DEMO_CLIENTE_PASSWORD` | Contraseñas de 4 a 10 caracteres para las cuentas demo |
 
-No utilices este paso sobre una base que ya tenga datos.
-
-## Ejecución normal
-
-Con las variables anteriores configuradas:
+Para generar `JWT_SECRET` en PowerShell:
 
 ```powershell
-$env:JPA_DDL_AUTO = 'validate'
-java -jar target/pasteleria-0.0.1-SNAPSHOT.jar
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+[Convert]::ToBase64String($bytes)
 ```
 
-`validate` comprueba el esquema sin modificarlo. Si falta una tabla o hay una incompatibilidad, el backend informa el error al iniciar.
+O con Git Bash, Linux o macOS: `openssl rand -base64 32`.
 
-Con los puertos del ejemplo:
+Copia el resultado en `JWT_SECRET=` dentro del `.env`.
+
+El archivo `.env` está en `.gitignore`: **nunca se sube a GitHub**. Si falta `JWT_SECRET`, o tiene menos de 32 bytes, la aplicación no arranca y muestra el motivo.
+
+### 3. Ejecutar
+
+Desde la carpeta del proyecto (es la carpeta donde se lee el `.env`):
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+En Linux o macOS se usa `./mvnw spring-boot:run`.
+
+La primera vez se crean las tablas y las tres cuentas demo:
+
+| Correo | Rol | Contraseña |
+| --- | --- | --- |
+| admin@duoc.cl | ADMIN | La de `DEMO_ADMIN_PASSWORD` |
+| vendedor@duoc.cl | VENDEDOR | La de `DEMO_VENDEDOR_PASSWORD` |
+| cliente@gmail.com | CLIENTE | La de `DEMO_CLIENTE_PASSWORD` |
+
+Si las cuentas ya existen, conservan sus contraseñas: cambiar estas variables no las restablece.
+
+### 4. Usar la API
 
 - API: http://localhost:8080/api/v1
 - Swagger: http://localhost:8080/swagger-ui.html
-- OpenAPI: http://localhost:8080/v3/api-docs
+- OpenAPI (JSON): http://localhost:8080/v3/api-docs
 
-En React, configura `VITE_API_URL=http://localhost:8080/api/v1`. Su dirección debe coincidir con el origen permitido en `APP_CORS_ORIGINS`.
+En Swagger:
 
-Las variables se configuran en el proceso que ejecuta Java. Al iniciar directamente con `java -jar`, Spring Boot no carga automáticamente un archivo `.env`.
+1. Ejecuta `POST /api/v1/auth/login` con un correo y contraseña demo.
+2. Copia el `token` de la respuesta.
+3. Presiona **Authorize** y pega el token.
+
+En el frontend React, configura `VITE_API_URL=http://localhost:8080/api/v1`. Su origen debe coincidir con `APP_CORS_ORIGINS` (por defecto `http://localhost:5173`).
+
+## Con Docker (opcional)
+
+Con el mismo `.env` completo, incluidas `DB_NAME`, `DB_USER` (distinto de `root`) y `MYSQL_ROOT_PASSWORD`:
+
+```bash
+docker compose up --build
+```
+
+Docker levanta MySQL y el backend; no necesitas XAMPP ni Java.
+
+## Pruebas
+
+```powershell
+.\mvnw.cmd test
+```
+
+Las pruebas no necesitan MariaDB: la prueba de arranque usa H2 en memoria y una clave JWT solo para pruebas.
+
+## Autenticación (JWT)
+
+- `POST /auth/login` entrega un **access token** (1 hora) y un **refresh token** (7 días).
+- Cada token tiene 3 partes separadas por puntos:
+  - encabezado: algoritmo HS256;
+  - contenido: `sub` (correo), `rol`, `tipo` (`access` o `refresh`), `jti` (identificador único), `iat` (emitido) y `exp` (vence);
+  - firma con `JWT_SECRET`.
+- El frontend envía el access token en cada petición: `Authorization: Bearer <token>`.
+- `POST /auth/refresh` recibe el refresh y entrega un access y un refresh **nuevos**. El refresh usado queda inválido: si se reutiliza, responde `401`. Al reiniciar el servidor, hay que volver a iniciar sesión.
 
 ## Equipo
 
 - Jael Reyes.
 - Aileen Oyaneder.
-- Benjamin Riquelme Pozo.
+- Benjamín Riquelme Pozo.
 
-Desarrollo Fullstack II · Sección 003D  
-Docente: VICTOR HUGO GOMEZ ATABALES  
-Evaluación Parcial 3 (EV3)
+Desarrollo Fullstack II · Sección 003D
+Docente: Víctor Hugo Gómez Atabales
 
 ## Documentación
 
 - [Frontend](https://github.com/jaelreyes/pasteleria-react).
-- [Documentación y evidencias EV3](https://github.com/jaelreyes/pasteleria-react/tree/main/docs).
+- [Documentación y evidencias](https://github.com/jaelreyes/pasteleria-react/tree/main/docs).

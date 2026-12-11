@@ -63,4 +63,25 @@ class UsuarioServiceTest {
 
         assertThrows(ReglaNegocioException.class, () -> usuarioService.eliminar(1L, "otro@duoc.cl"));
     }
+
+    @Test
+    void rechazaRunConDigitoVerificadorIncorrecto() {
+        UsuarioRequest conRunMalo = new UsuarioRequest("19.011.022-5", "Ana", "Pérez", "ana@duoc.cl", "clave1",
+                null, null, null, null, null, null, "cliente");
+
+        assertThrows(ReglaNegocioException.class, () -> usuarioService.crear(conRunMalo));
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void aceptaRunValido() {
+        when(usuarioRepository.findByCorreoIgnoreCase(any())).thenReturn(Optional.empty());
+        when(usuarioRepository.findByRun(any())).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("clave1")).thenReturn("HASH");
+        when(usuarioRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        UsuarioRequest conRunBueno = new UsuarioRequest("19.011.022-2", "Ana", "Pérez", "ana@duoc.cl", "clave1",
+                null, null, null, null, null, null, "cliente");
+
+        assertDoesNotThrow(() -> usuarioService.crear(conRunBueno));
+    }
 }
